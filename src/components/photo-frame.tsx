@@ -61,9 +61,10 @@ export function PhotoFrame({
       />
 
       <div
-        style={{ aspectRatio: '2 / 3' }}
         className={cn(
-          'relative w-full overflow-hidden rounded-xl bg-cream shadow-paper',
+          // Desktop: fill whatever height the buttons leave; the images crop to fit.
+          // ponytail: capped at 1:2 so a tall monitor doesn't crop the shoulders away.
+          'relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-cream shadow-paper lg:aspect-auto lg:max-h-[calc(var(--bench-w)*2)] lg:min-h-[240px] lg:flex-1',
           'transition-[transform,box-shadow] duration-[var(--dur)] ease-[var(--ease-gentle)]',
           dropActive &&
             'scale-[1.01] ring-2 ring-blue-ink ring-offset-4 ring-offset-paper',

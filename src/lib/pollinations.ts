@@ -1,12 +1,13 @@
 import { sniffImageType } from '@/lib/image'
 
-const BASE = 'https://gen.pollinations.ai'
+// Same-origin: the server (Caddy in production, Vite in dev) forwards /api to
+// gen.pollinations.ai and adds the API key, so the key never reaches the browser.
+const BASE = '/api'
 
 export const MODEL = 'openai/gpt-image-2.6-flare'
-export const MODEL_LABEL = 'GPT Image 2.6 Flare'
-export const KEYS_URL = 'https://enter.pollinations.ai/keys'
 
 export type ApiErrorCode =
+  | 'PIN_REQUIRED'
   | 'UNAUTHORIZED'
   | 'PAYMENT_REQUIRED'
   | 'RATE_LIMITED'
@@ -50,21 +51,27 @@ function describe(status: number, raw: RawError | null): ApiError {
   const apiMessage = raw?.error?.message ?? raw?.message ?? ''
   const fixUrl = raw?.error?.fixUrl
 
+  if (apiCode === 'PIN_REQUIRED')
+    return new ApiError(
+      'PIN_REQUIRED',
+      'Your PIN has expired. Enter it again to keep going.',
+      status,
+    )
+
   if (status === 401 || apiCode === 'UNAUTHORIZED')
     return new ApiError(
       'UNAUTHORIZED',
-      'That API key was rejected. Check it is a secret key starting with "sk_" and that it is still active.',
+      "The site's API key was rejected. Ask the site owner to check it.",
       status,
-      fixUrl ?? KEYS_URL,
     )
 
   if (status === 402 || /budget|balance|insufficient|payment/i.test(apiCode))
     return new ApiError(
       'PAYMENT_REQUIRED',
       apiMessage ||
-        'This key does not have enough Pollen for GPT Image 2.6 Flare. Top up or raise the key budget.',
+        "The site's API key is out of Pollen. Ask the site owner to top it up.",
       status,
-      fixUrl ?? KEYS_URL,
+      fixUrl,
     )
 
   if (status === 429)
@@ -130,7 +137,6 @@ async function readError(res: Response): Promise<ApiError> {
 }
 
 export type GenerateArgs = {
-  apiKey: string
   prompt: string
   imageDataUrl: string
   size: string
@@ -147,7 +153,6 @@ export type GenerateResult = {
 }
 
 export async function generateHeadshot({
-  apiKey,
   prompt,
   imageDataUrl,
   size,
@@ -159,10 +164,7 @@ export async function generateHeadshot({
   try {
     res = await fetch(`${BASE}/v1/images/edits`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: MODEL,
         prompt,
@@ -242,18 +244,12 @@ function base64ToBlob(b64: string, mimeType: string): Blob {
   return new Blob([bytes], { type: sniffImageType(bytes) ?? mimeType })
 }
 
-export async function fetchBalance(
-  apiKey: string,
-  signal?: AbortSignal,
-): Promise<number> {
-  const res = await fetch(`${BASE}/account/balance`, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-    signal,
-  })
+export async function fetchBalance(signal?: AbortSignal): Promise<number> {
+  const res = await fetch(`${BASE}/account/balance`, { signal })
   if (!res.ok) throw await readError(res)
   const data = (await res.json()) as { balance?: number }
   if (typeof data.balance !== 'number')
-    throw new ApiError('UNKNOWN', 'Balance was not returned for this key.')
+    throw new ApiError('UNKNOWN', 'Balance was not returned.')
   return data.balance
 }
 

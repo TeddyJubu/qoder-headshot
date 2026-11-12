@@ -1,6 +1,5 @@
 import { DEFAULT_SETTINGS, normalizeSettings, type Settings } from './prompt'
 
-const KEY_STORAGE = 'aperture.apiKey'
 const SETTINGS_STORAGE = 'aperture.settings'
 
 function safeGet(key: string): string | null {
@@ -8,19 +7,6 @@ function safeGet(key: string): string | null {
     return localStorage.getItem(key)
   } catch {
     return null
-  }
-}
-
-export function loadApiKey(): string {
-  return safeGet(KEY_STORAGE) ?? ''
-}
-
-export function saveApiKey(key: string) {
-  try {
-    if (key) localStorage.setItem(KEY_STORAGE, key)
-    else localStorage.removeItem(KEY_STORAGE)
-  } catch {
-    /* storage blocked — the key still works for this session */
   }
 }
 

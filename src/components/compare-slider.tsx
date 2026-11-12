@@ -34,7 +34,7 @@ export function CompareSlider({
           src={after}
           alt="Your finished headshot"
           draggable={false}
-          className="develop absolute inset-0 size-full object-cover"
+          className="develop absolute inset-0 size-full object-cover object-[50%_35%]"
         />
       </div>
 

@@ -106,11 +106,11 @@
   --dur: 0.3s;
   --dur-slow: 0.7s;
 
-  /* The portrait is sized from the height left over by the chrome around it,
-     so the whole bench stays inside one screen on a laptop. The control
-     column never drops below 300px, so the export row is never squeezed. */
+  /* The bench column widens with the screen height. The portrait fills the
+     column's full width and whatever height the controls leave, so the whole
+     bench stays inside one screen. The column never drops below 300px, so
+     the export row is never squeezed. */
   --portrait: calc((100dvh - 446px) * 0.6667);
-  --frame-w: clamp(180px, var(--portrait), 380px);
   --bench-w: clamp(300px, var(--portrait), 380px);
 }
 

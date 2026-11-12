@@ -3,7 +3,6 @@ import { toast } from 'sonner'
 import { Darkroom } from '@/components/darkroom'
 import { PhotoFrame, type FramePhase } from '@/components/photo-frame'
 import { PresetPicker } from '@/components/preset-picker'
-import { SettingsDialog } from '@/components/settings-dialog'
 import { TakesStrip } from '@/components/takes-strip'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -33,7 +32,7 @@ import {
   buildPrompt,
   type Settings,
 } from '@/lib/prompt'
-import { loadApiKey, loadSettings, saveApiKey, saveSettings } from '@/lib/storage'
+import { loadSettings, saveSettings } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 
 const TIMEOUT_MS = 240_000
@@ -53,14 +52,15 @@ function stageLabel(seconds: number) {
   return label
 }
 
-type Failure = { message: string; action: 'key' | 'retry' | null }
+type Failure = { message: string; action: 'pin' | 'retry' | null }
 
 function toFailure(err: unknown): Failure {
   if (err instanceof ApiError) {
     switch (err.code) {
+      case 'PIN_REQUIRED':
+        return { message: err.message, action: 'pin' }
       case 'UNAUTHORIZED':
       case 'PAYMENT_REQUIRED':
-        return { message: err.message, action: 'key' }
       case 'CONTENT_BLOCKED':
       case 'IMAGE_TOO_LARGE':
       case 'BAD_IMAGE':
@@ -115,8 +115,6 @@ function Blobs() {
 }
 
 export default function App() {
-  const [apiKey, setApiKey] = useState(loadApiKey)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
 
   const [settings, setSettings] = useState<Settings>(loadSettings)
@@ -153,21 +151,17 @@ export default function App() {
 
   useEffect(() => saveSettings(settings), [settings])
 
-  const refreshBalance = useCallback(async (key: string) => {
-    if (!key) {
-      setBalance(null)
-      return
-    }
+  const refreshBalance = useCallback(async () => {
     try {
-      setBalance(await fetchBalance(key))
+      setBalance(await fetchBalance())
     } catch {
       setBalance(null)
     }
   }, [])
 
   useEffect(() => {
-    void refreshBalance(apiKey)
-  }, [apiKey, refreshBalance])
+    void refreshBalance()
+  }, [refreshBalance])
 
   useEffect(() => {
     listShots()
@@ -228,10 +222,6 @@ export default function App() {
 
   const generate = useCallback(async () => {
     if (generating || !source) return
-    if (!apiKey) {
-      setSettingsOpen(true)
-      return
-    }
 
     const controller = new AbortController()
     abortRef.current = controller
@@ -247,7 +237,6 @@ export default function App() {
 
     try {
       const output = await generateHeadshot({
-        apiKey,
         prompt: buildPrompt(settings),
         imageDataUrl: source.dataUrl,
         size: OUTPUT_SIZE,
@@ -291,7 +280,7 @@ export default function App() {
       toast.success('Your headshot is ready', {
         description: `${look.name} · ${width} × ${height} · ${(elapsedMs / 1000).toFixed(1)}s`,
       })
-      void refreshBalance(apiKey)
+      void refreshBalance()
     } catch (err) {
       const timedOut =
         controller.signal.aborted && controller.signal.reason === 'timeout'
@@ -313,7 +302,7 @@ export default function App() {
       abortRef.current = null
       setGenerating(false)
     }
-  }, [apiKey, generating, look.name, refreshBalance, settings, showFrameOnPhone, source])
+  }, [generating, look.name, refreshBalance, settings, showFrameOnPhone, source])
 
   const download = useCallback(async () => {
     if (!result) return
@@ -518,35 +507,21 @@ export default function App() {
       <Blobs />
 
       <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-paper/85 backdrop-blur-md lg:static">
-        <div className="mx-auto flex h-14 max-w-[1152px] items-center gap-4 px-4 lg:px-16">
+        <div className="mx-auto flex h-14 max-w-[1152px] lg:max-w-none items-center gap-4 px-4 lg:px-16">
           <span className="font-display text-[22px] leading-none">
             ✶ Headshot
           </span>
           <div className="ml-auto flex items-center gap-4">
-            {apiKey && balance !== null && (
+            {balance !== null && (
               <span className="label-chip hidden text-ink-muted sm:inline">
                 pollen {balance.toFixed(2)}
               </span>
             )}
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label={apiKey ? 'Settings' : 'Settings — API key needed'}
-              className="relative rounded-full px-3 py-2.5 transition-colors duration-[var(--dur-fast)] hover:bg-cream"
-            >
-              <span className="label-button text-[13px]">Settings</span>
-              {!apiKey && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-1.5 right-1 size-2 rounded-full bg-blue"
-                />
-              )}
-            </button>
           </div>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[1152px] flex-1 flex-col px-4 pt-5 pb-3 lg:min-h-0 lg:px-16 lg:pt-4">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1152px] lg:max-w-none flex-1 flex-col px-4 pt-5 pb-3 lg:min-h-0 lg:px-16 lg:pt-4">
         <div className="flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_var(--bench-w)] lg:gap-12">
           <section className="contents lg:order-1 lg:block lg:min-h-0 lg:overflow-y-auto lg:pr-2">
             <div className="order-2 lg:order-none">
@@ -588,7 +563,7 @@ export default function App() {
           <div className="contents lg:order-2 lg:flex lg:min-h-0 lg:flex-col lg:gap-2.5 lg:overflow-y-auto">
             <div
               ref={frameRef}
-              className="rise order-1 mx-auto w-full max-w-[256px] scroll-mt-16 sm:max-w-[320px] lg:order-none lg:w-[var(--frame-w)] lg:max-w-none"
+              className="rise order-1 mx-auto w-full max-w-[256px] scroll-mt-16 sm:max-w-[320px] lg:order-none lg:flex lg:min-h-0 lg:max-w-none lg:flex-1 lg:flex-col"
               style={{ animationDelay: '120ms' }}
             >
               <PhotoFrame
@@ -696,34 +671,18 @@ export default function App() {
                 </p>
               )}
 
-              {!apiKey && (
-                <Alert>
-                  <AlertTitle>One more thing.</AlertTitle>
-                  <AlertDescription>
-                    Headshot needs your Pollinations API key.{' '}
-                    <button
-                      type="button"
-                      onClick={() => setSettingsOpen(true)}
-                      className="text-blue-ink underline-offset-4 hover:underline"
-                    >
-                      Open settings →
-                    </button>
-                  </AlertDescription>
-                </Alert>
-              )}
-
               {failure && (
                 <Alert variant="destructive">
                   <AlertTitle>That didn't work.</AlertTitle>
                   <AlertDescription>
                     {failure.message}{' '}
-                    {failure.action === 'key' && (
+                    {failure.action === 'pin' && (
                       <button
                         type="button"
-                        onClick={() => setSettingsOpen(true)}
+                        onClick={() => window.location.reload()}
                         className="text-blue-ink underline-offset-4 hover:underline"
                       >
-                        Open settings →
+                        Enter the PIN →
                       </button>
                     )}
                     {failure.action === 'retry' && source && (
@@ -759,27 +718,11 @@ export default function App() {
         />
 
         <footer className="mt-2 shrink-0 text-[11.5px] leading-[1.5] text-ink-muted">
-          Your photo goes straight to Pollinations and back — nothing is stored
-          here, and your takes stay in this browser. Paste with ⌘V · make it
+          Your photo passes through this server to Pollinations and back —
+          nothing is stored here, and your takes stay in this browser. Paste with ⌘V · make it
           with ⌘↵.
         </footer>
       </main>
-
-      <SettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        apiKey={apiKey}
-        balance={balance}
-        onSave={(key) => {
-          saveApiKey(key)
-          setApiKey(key)
-        }}
-        onRemove={() => {
-          saveApiKey('')
-          setApiKey('')
-          setBalance(null)
-        }}
-      />
     </div>
   )
 }
