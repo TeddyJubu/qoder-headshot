@@ -2,9 +2,11 @@ import { LOOK_BY_ID, LOOKS, type LookId } from './looks'
 
 export type Framing = 'head' | 'chest' | 'waist'
 export type BackdropId = 'look' | 'gray' | 'white' | 'charcoal' | 'beige' | 'navy'
+export type AspectId = '2:3' | '4:5' | '1:1' | '3:2'
 
 export type Settings = {
   look: LookId
+  aspect: AspectId
   framing: Framing
   backdrop: BackdropId
   retouch: number
@@ -15,6 +17,7 @@ export type Settings = {
 
 export const DEFAULT_SETTINGS: Settings = {
   look: 'corporate',
+  aspect: '2:3',
   framing: 'head',
   backdrop: 'look',
   retouch: 35,
@@ -23,9 +26,31 @@ export const DEFAULT_SETTINGS: Settings = {
   note: '',
 }
 
-/** The model only ever returns this shape. */
-export const OUTPUT_SIZE = '1024x1536'
-export const OUTPUT_RATIO = 2 / 3
+export type Aspect = {
+  value: AspectId
+  label: string
+  /** WIDTHxHEIGHT sent to the model; both sides are multiples of 16. */
+  size: string
+  ratio: number
+  prompt: string
+}
+
+export const ASPECT_OPTIONS: Aspect[] = [
+  { value: '2:3', label: '2:3', size: '1024x1536', ratio: 2 / 3, prompt: 'Vertical 2:3 portrait.' },
+  { value: '4:5', label: '4:5', size: '1024x1280', ratio: 4 / 5, prompt: 'Vertical 4:5 portrait.' },
+  { value: '1:1', label: '1:1', size: '1024x1024', ratio: 1, prompt: 'Square 1:1 frame.' },
+  {
+    value: '3:2',
+    label: '3:2',
+    size: '1536x1024',
+    ratio: 3 / 2,
+    prompt: 'Horizontal 3:2 frame, subject centred with calm, even space on either side.',
+  },
+]
+
+export const ASPECT_BY_ID = Object.fromEntries(
+  ASPECT_OPTIONS.map((a) => [a.value, a]),
+) as Record<AspectId, Aspect>
 
 export const FRAMING_OPTIONS: { value: Framing; label: string }[] = [
   { value: 'head', label: 'Shoulders' },
@@ -106,6 +131,10 @@ function isFraming(value: unknown): value is Framing {
   return FRAMING_OPTIONS.some((o) => o.value === value)
 }
 
+function isAspect(value: unknown): value is AspectId {
+  return ASPECT_OPTIONS.some((o) => o.value === value)
+}
+
 function isBackdrop(value: unknown): value is BackdropId {
   return BACKDROP_OPTIONS.some((o) => o.value === value)
 }
@@ -120,6 +149,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const look = field(raw, 'look')
   const preset = field(raw, 'preset')
   const legacy = typeof preset === 'string' ? LEGACY_LOOK[preset] : undefined
+  const aspect = field(raw, 'aspect')
   const framing = field(raw, 'framing')
   const backdrop = field(raw, 'backdrop')
   const background = field(raw, 'background')
@@ -132,6 +162,7 @@ export function normalizeSettings(raw: unknown): Settings {
       : isLookId(preset)
         ? preset
         : (legacy ?? DEFAULT_SETTINGS.look),
+    aspect: isAspect(aspect) ? aspect : DEFAULT_SETTINGS.aspect,
     framing: isFraming(framing) ? framing : DEFAULT_SETTINGS.framing,
     backdrop: isBackdrop(backdrop)
       ? backdrop
@@ -171,7 +202,7 @@ export function buildPrompt(settings: Settings): string {
       '- Keep facial hair exactly as it appears in the source. If they wear glasses, keep the same frame style and keep their eyes clearly visible through the lenses.',
       '- Do not beautify, slim, symmetrise, de-age or otherwise reshape their features.',
     ].join('\n'),
-    `POSE & FRAMING: Head upright and level, not tilted. Shoulders squared, face turned to camera, eyes looking straight into the lens with sharp focus and a natural catchlight in each eye. ${FRAMING_TEXT[settings.framing]} Subject centred horizontally. Vertical 2:3 portrait.`,
+    `POSE & FRAMING: Head upright and level, not tilted. Shoulders squared, face turned to camera, eyes looking straight into the lens with sharp focus and a natural catchlight in each eye. ${FRAMING_TEXT[settings.framing]} Subject centred horizontally. ${ASPECT_BY_ID[settings.aspect].prompt}`,
     `LIGHTING & GRADE — "${look.name}" look: ${look.look}`,
     `BACKGROUND: ${background}`,
     `WARDROBE: ${wardrobe}`,

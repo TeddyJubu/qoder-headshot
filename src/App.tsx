@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Darkroom } from '@/components/darkroom'
+import { DropdownMenu } from 'radix-ui'
+import { ChoiceGroup, Darkroom } from '@/components/darkroom'
 import { PhotoFrame, type FramePhase } from '@/components/photo-frame'
 import { PresetPicker } from '@/components/preset-picker'
 import { TakesStrip } from '@/components/takes-strip'
@@ -28,12 +29,12 @@ import {
 import { LOOK_BY_ID, type LookId } from '@/lib/looks'
 import { ApiError, fetchBalance, generateHeadshot, randomSeed } from '@/lib/pollinations'
 import {
-  OUTPUT_SIZE,
+  ASPECT_BY_ID,
+  ASPECT_OPTIONS,
   buildPrompt,
   type Settings,
 } from '@/lib/prompt'
 import { loadSettings, saveSettings } from '@/lib/storage'
-import { cn } from '@/lib/utils'
 
 const TIMEOUT_MS = 240_000
 
@@ -129,7 +130,6 @@ export default function App() {
   const [activeShotId, setActiveShotId] = useState<string | null>(null)
   const [loadingSample, setLoadingSample] = useState(false)
   const [dropActive, setDropActive] = useState(false)
-  const [format, setFormat] = useState<'png' | 'jpg'>('png')
 
   const abortRef = useRef<AbortController | null>(null)
   const dragDepth = useRef(0)
@@ -139,6 +139,7 @@ export default function App() {
   const resultUrl = useObjectUrl(result?.blob ?? null)
 
   const look = LOOK_BY_ID[settings.look]
+  const aspect = ASPECT_BY_ID[settings.aspect]
   const busy = generating || loadingSample
 
   const phase: FramePhase = generating
@@ -239,7 +240,7 @@ export default function App() {
       const output = await generateHeadshot({
         prompt: buildPrompt(settings),
         imageDataUrl: source.dataUrl,
-        size: OUTPUT_SIZE,
+        size: aspect.size,
         quality: settings.highQuality ? 'high' : 'medium',
         seed,
         signal: controller.signal,
@@ -302,9 +303,9 @@ export default function App() {
       abortRef.current = null
       setGenerating(false)
     }
-  }, [generating, look.name, refreshBalance, settings, showFrameOnPhone, source])
+  }, [aspect.size, generating, look.name, refreshBalance, settings, showFrameOnPhone, source])
 
-  const download = useCallback(async () => {
+  const download = useCallback(async (format: 'png' | 'jpg') => {
     if (!result) return
     const type = format === 'png' ? 'image/png' : 'image/jpeg'
     try {
@@ -314,7 +315,7 @@ export default function App() {
     } catch {
       toast.error('Could not prepare that download')
     }
-  }, [format, result])
+  }, [result])
 
   const copyResult = useCallback(async () => {
     if (!result) return
@@ -567,6 +568,7 @@ export default function App() {
               style={{ animationDelay: '120ms' }}
             >
               <PhotoFrame
+                ratio={result ? result.width / result.height : aspect.ratio}
                 phase={phase}
                 sourceUrl={sourceUrl}
                 resultUrl={resultUrl}
@@ -596,6 +598,13 @@ export default function App() {
               className="rise order-3 space-y-2.5 lg:order-none"
               style={{ animationDelay: '180ms' }}
             >
+              <ChoiceGroup
+                label="Aspect ratio"
+                options={ASPECT_OPTIONS}
+                value={settings.aspect}
+                onChange={(next) => patch({ aspect: next })}
+                disabled={generating}
+              />
               <Button
                 size="lg"
                 className="h-13 w-full"
@@ -613,60 +622,58 @@ export default function App() {
                   </Button>
                 </div>
               ) : result ? (
-                <>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      className="h-10 flex-1 px-4"
-                      onClick={download}
-                    >
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger asChild>
+                    <Button variant="outline" className="h-10 w-full px-4">
                       Download <span data-arrow="down">↓</span>
                     </Button>
-                    <div
-                      role="radiogroup"
-                      aria-label="Download format"
-                      className="flex h-10 shrink-0 items-center rounded-full border border-line-strong p-1"
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content
+                      side="top"
+                      align="center"
+                      sideOffset={8}
+                      className="z-50 w-[var(--radix-dropdown-menu-trigger-width)] rounded-xl border border-line bg-paper p-1.5 text-ink shadow-paper"
                     >
-                      {(['png', 'jpg'] as const).map((f) => (
-                        <button
+                      {(
+                        [
+                          ['png', 'PNG', 'Full quality'],
+                          ['jpg', 'JPG', 'Smaller file'],
+                        ] as const
+                      ).map(([f, name, hint]) => (
+                        <DropdownMenu.Item
                           key={f}
-                          type="button"
-                          role="radio"
-                          aria-checked={format === f}
-                          onClick={() => setFormat(f)}
-                          className={cn(
-                            'label-chip grid h-8 place-items-center rounded-full px-3 transition-colors duration-[var(--dur-fast)]',
-                            format === f
-                              ? 'bg-ink text-paper'
-                              : 'text-ink-muted hover:bg-cream hover:text-ink',
-                          )}
+                          onSelect={() => void download(f)}
+                          className="flex cursor-pointer items-baseline justify-between rounded-lg px-3 py-2.5 outline-none data-[highlighted]:bg-cream"
                         >
-                          {f}
-                        </button>
+                          <span className="label-button">{name}</span>
+                          <span className="text-[12px] text-ink-muted">{hint}</span>
+                        </DropdownMenu.Item>
                       ))}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-x-4 text-[12.5px]">
-                    <button
-                      type="button"
-                      onClick={copyResult}
-                      className="tap-grow relative rounded-full px-2 py-1 text-blue-ink underline-offset-4 hover:underline"
-                    >
-                      Copy
-                    </button>
-                    <button
-                      type="button"
-                      onClick={useAsInput}
-                      className="tap-grow relative rounded-full px-2 py-1 text-blue-ink underline-offset-4 hover:underline"
-                    >
-                      Use as input
-                    </button>
-                  </div>
-                </>
+                      <DropdownMenu.Separator className="mx-2 my-1 h-px bg-line" />
+                      <div className="flex">
+                        {(
+                          [
+                            ['Copy', copyResult],
+                            ['Use as input', useAsInput],
+                          ] as const
+                        ).map(([name, run]) => (
+                          <DropdownMenu.Item
+                            key={name}
+                            onSelect={() => void run()}
+                            className="flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-center text-[12.5px] text-blue-ink outline-none data-[highlighted]:bg-cream"
+                          >
+                            {name}
+                          </DropdownMenu.Item>
+                        ))}
+                      </div>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
               ) : (
                 <p className="text-center text-[12.5px] text-ink-muted">
                   {source
-                    ? `${look.name} · ${OUTPUT_SIZE.replace('x', ' × ')}`
+                    ? `${look.name} · ${aspect.size.replace('x', ' × ')}`
                     : 'Add a photo to start.'}
                 </p>
               )}

@@ -3,8 +3,9 @@
 Turn any photo into a professional headshot, right in the browser.
 
 - **Six looks**: Corporate, Studio, Editorial, Outdoors, Creative and Executive. Each tile shows a real example, and every example comes from the same source photo.
-- **Fine-tune bench**: framing, backdrop, retouch and wardrobe, all optional.
-- **Before/after wipe** with PNG or JPEG export.
+- **Four shapes**: 2:3, 4:5, 1:1 or 3:2. The frame takes the picture's own shape, so a finished take is never cropped.
+- **Fine-tune bench** (folded away until opened): framing, backdrop, retouch and wardrobe.
+- **Before/after wipe**. Download opens a menu with PNG, JPG, copy, and use-as-input.
 - **Takes persist** in IndexedDB, so a reload keeps your history.
 
 Images are generated with GPT Image 2.6 Flare via [Pollinations](https://pollinations.ai). The app calls same-origin `/api/*`, and the server forwards that to `gen.pollinations.ai` with the API key added, so the key never reaches the browser.

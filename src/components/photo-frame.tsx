@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { Upload, X } from 'lucide-react'
 import { CompareSlider } from '@/components/compare-slider'
 import { badgeVariants } from '@/components/ui/badge'
@@ -18,6 +18,7 @@ function clock(seconds: number) {
 }
 
 export function PhotoFrame({
+  ratio,
   phase,
   sourceUrl,
   resultUrl,
@@ -30,6 +31,8 @@ export function PhotoFrame({
   onSample,
   onClear,
 }: {
+  /** Width ÷ height of the picture shown, so a finished take is never cropped. */
+  ratio: number
   phase: FramePhase
   sourceUrl: string | null
   resultUrl: string | null
@@ -60,11 +63,11 @@ export function PhotoFrame({
         }}
       />
 
+      <div className="frame-box">
       <div
+        style={{ aspectRatio: ratio, '--ratio': ratio } as CSSProperties}
         className={cn(
-          // Desktop: fill whatever height the buttons leave; the images crop to fit.
-          // ponytail: capped at 1:2 so a tall monitor doesn't crop the shoulders away.
-          'relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-cream shadow-paper lg:aspect-auto lg:max-h-[calc(var(--bench-w)*2)] lg:min-h-[240px] lg:flex-1',
+          'frame-fit relative w-full overflow-hidden rounded-xl bg-cream shadow-paper',
           'transition-[transform,box-shadow] duration-[var(--dur)] ease-[var(--ease-gentle)]',
           dropActive &&
             'scale-[1.01] ring-2 ring-blue-ink ring-offset-4 ring-offset-paper',
@@ -191,6 +194,7 @@ export function PhotoFrame({
             </div>
           </>
         )}
+      </div>
       </div>
     </>
   )

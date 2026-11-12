@@ -106,12 +106,12 @@
   --dur: 0.3s;
   --dur-slow: 0.7s;
 
-  /* The bench column widens with the screen height. The portrait fills the
-     column's full width and whatever height the controls leave, so the whole
-     bench stays inside one screen. The column never drops below 300px, so
-     the export row is never squeezed. */
-  --portrait: calc((100dvh - 446px) * 0.6667);
-  --bench-w: clamp(300px, var(--portrait), 380px);
+  /* The bench column is as wide as a 2:3 portrait of the height left over
+     once the header, controls and footer (about 300px) are placed, so the
+     portrait fills it without a gap. Never under 300px, so the controls are
+     never squeezed. */
+  --portrait: calc((100dvh - 300px) * 0.6667);
+  --bench-w: clamp(300px, var(--portrait), 520px);
 }
 
 @layer base {
@@ -378,5 +378,20 @@
   }
   .soft-blob {
     animation: none;
+  }
+}
+/* Desktop: the portrait takes the largest box of the picture's own shape that
+   fits above the controls, so a finished take is shown whole, never cropped.
+   Unlayered, so it beats the w-full utility on the frame. */
+@media (width >= 64rem) {
+  .frame-box {
+    display: grid;
+    flex: 1;
+    min-height: 240px;
+    place-items: start center;
+    container-type: size;
+  }
+  .frame-fit {
+    width: min(100cqw, 100cqh * var(--ratio));
   }
 }

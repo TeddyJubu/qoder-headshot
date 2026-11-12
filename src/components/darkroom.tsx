@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { Copy } from 'lucide-react'
+import { ChevronDown, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogTitle } from '@/components/ui/dialog'
@@ -16,7 +16,7 @@ import {
 } from '@/lib/prompt'
 import { cn } from '@/lib/utils'
 
-function ChoiceGroup<T extends string>({
+export function ChoiceGroup<T extends string>({
   label,
   options,
   value,
@@ -131,6 +131,8 @@ export function Darkroom({
   disabled?: boolean
 }) {
   const [showPrompt, setShowPrompt] = useState(false)
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
   const noteId = useId()
   const backdropId = useId()
   const retouchId = useId()
@@ -139,9 +141,24 @@ export function Darkroom({
 
   return (
     <div className="border-t border-line pt-2">
-      <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
-        <span className="font-display text-[15px]">Fine-tune</span>
-        <span className="label-chip text-ink-muted">optional</span>
+      <div className="flex flex-wrap items-center gap-x-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((o) => !o)}
+          className="-ml-1 flex items-baseline gap-2 rounded-full px-1 py-1 transition-colors duration-[var(--dur-fast)] hover:bg-cream"
+        >
+          <span className="font-display text-[15px]">Fine-tune</span>
+          <span className="label-chip text-ink-muted">optional</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              'size-3.5 self-center text-ink-muted transition-transform duration-[var(--dur-fast)]',
+              open && 'rotate-180',
+            )}
+          />
+        </button>
         <button
           type="button"
           onClick={() => setShowPrompt(true)}
@@ -151,7 +168,11 @@ export function Darkroom({
         </button>
       </div>
 
-      <div className="grid gap-x-5 gap-y-1.5 sm:grid-cols-2">
+      <div
+        id={panelId}
+        hidden={!open}
+        className="mt-1 grid gap-x-5 gap-y-1.5 sm:grid-cols-2"
+      >
         <ChoiceGroup
           label="Framing"
           options={FRAMING_OPTIONS}
