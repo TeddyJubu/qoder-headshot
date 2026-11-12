@@ -514,7 +514,7 @@ export default function App() {
           <div className="ml-auto flex items-center gap-4">
             {balance !== null && (
               <span className="label-chip hidden text-ink-muted sm:inline">
-                pollen {balance.toFixed(2)}
+                {balance.toFixed(2)} remaining
               </span>
             )}
           </div>
