@@ -138,7 +138,7 @@ export function Darkroom({
   const prompt = buildPrompt(settings)
 
   return (
-    <div className="border-t border-line pt-3">
+    <div className="border-t border-line pt-2">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
         <span className="font-display text-[15px]">Fine-tune</span>
         <span className="label-chip text-ink-muted">optional</span>
@@ -151,7 +151,7 @@ export function Darkroom({
         </button>
       </div>
 
-      <div className="grid gap-x-5 gap-y-2 sm:grid-cols-2">
+      <div className="grid gap-x-5 gap-y-1.5 sm:grid-cols-2">
         <ChoiceGroup
           label="Framing"
           options={FRAMING_OPTIONS}

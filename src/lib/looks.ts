@@ -15,18 +15,6 @@ export type Look = {
   look: string
   wardrobe: string
   background: string
-  /** Swatch colours: backdrop falloff, subject, and the light that shapes them. */
-  swatch: {
-    from: string
-    to: string
-    subject: string
-    light: string
-    /** Which side the key light falls from, in the swatch's own geometry. */
-    key: 'left' | 'right' | 'front'
-    /** Outdoor bokeh, studio pool, or nothing. */
-    scene: 'seamless' | 'foliage' | 'pool'
-    mono?: boolean
-  }
 }
 
 export const LOOKS: Look[] = [
@@ -39,14 +27,6 @@ export const LOOKS: Look[] = [
       'Well-fitted navy or charcoal suit jacket over a crisp light shirt or blouse. Tidy and professional, no loud patterns or logos.',
     background:
       'Seamless soft mid-grey studio backdrop with a gentle graduated falloff behind the shoulders, slightly out of focus.',
-    swatch: {
-      from: '#c3c6ca',
-      to: '#8b9096',
-      subject: '#2c3547',
-      light: '#ffffff',
-      key: 'left',
-      scene: 'seamless',
-    },
   },
   {
     id: 'studio',
@@ -57,14 +37,6 @@ export const LOOKS: Look[] = [
       'Simple neutral top in a mid or warm tone that separates cleanly from a white backdrop. No white-on-white.',
     background:
       'Pure seamless off-white backdrop, evenly lit with no visible gradient and no cast shadow.',
-    swatch: {
-      from: '#ffffff',
-      to: '#eeeae2',
-      subject: '#b9ad9c',
-      light: '#ffffff',
-      key: 'front',
-      scene: 'seamless',
-    },
   },
   {
     id: 'editorial',
@@ -75,15 +47,6 @@ export const LOOKS: Look[] = [
       'Dark, simply cut clothing with clean lines so tonality, not outfit, carries the picture.',
     background:
       'Deep grey painted studio canvas falling to near-black at the edges, rendered entirely in grayscale.',
-    swatch: {
-      from: '#6a6a6a',
-      to: '#141414',
-      subject: '#0e0e0e',
-      light: '#f6f6f6',
-      key: 'left',
-      scene: 'seamless',
-      mono: true,
-    },
   },
   {
     id: 'outdoors',
@@ -94,14 +57,6 @@ export const LOOKS: Look[] = [
       'Relaxed smart-casual: open-collar shirt, light knit or soft neutral jacket suited to being outside.',
     background:
       'Sunlit greenery rendered as large creamy bokeh in warm greens and golds, far out of focus.',
-    swatch: {
-      from: '#a8c07a',
-      to: '#5c7346',
-      subject: '#7d8794',
-      light: '#ffd79a',
-      key: 'left',
-      scene: 'foliage',
-    },
   },
   {
     id: 'creative',
@@ -112,14 +67,6 @@ export const LOOKS: Look[] = [
       'Textured knit or open-collar shirt in warm earth tones — rust, oat, olive or clay.',
     background:
       'Muted ochre painted backdrop with a soft warm gradient and a little visible canvas texture.',
-    swatch: {
-      from: '#d9a865',
-      to: '#8d6236',
-      subject: '#a9603f',
-      light: '#ffe4bd',
-      key: 'right',
-      scene: 'seamless',
-    },
   },
   {
     id: 'executive',
@@ -130,14 +77,6 @@ export const LOOKS: Look[] = [
       'Dark tailored jacket over a dark shirt or fine-knit top. Understated and precise.',
     background:
       'Near-black gradient backdrop with a faint pool of light behind the shoulders.',
-    swatch: {
-      from: '#2a2a2c',
-      to: '#050505',
-      subject: '#15171c',
-      light: '#cfd6e0',
-      key: 'left',
-      scene: 'pool',
-    },
   },
 ]
 
