@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { DropdownMenu } from 'radix-ui'
-import { ChoiceGroup, Darkroom } from '@/components/darkroom'
+import { Darkroom } from '@/components/darkroom'
 import { PhotoFrame, type FramePhase } from '@/components/photo-frame'
 import { PresetPicker } from '@/components/preset-picker'
 import { TakesStrip } from '@/components/takes-strip'
@@ -30,7 +30,6 @@ import { LOOK_BY_ID, type LookId } from '@/lib/looks'
 import { ApiError, fetchBalance, generateHeadshot, randomSeed } from '@/lib/pollinations'
 import {
   ASPECT_BY_ID,
-  ASPECT_OPTIONS,
   buildPrompt,
   type Settings,
 } from '@/lib/prompt'
@@ -598,13 +597,6 @@ export default function App() {
               className="rise order-3 space-y-2.5 lg:order-none"
               style={{ animationDelay: '180ms' }}
             >
-              <ChoiceGroup
-                label="Aspect ratio"
-                options={ASPECT_OPTIONS}
-                value={settings.aspect}
-                onChange={(next) => patch({ aspect: next })}
-                disabled={generating}
-              />
               <Button
                 size="lg"
                 className="h-13 w-full"

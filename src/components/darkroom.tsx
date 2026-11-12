@@ -8,6 +8,7 @@ import { Select } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import {
+  ASPECT_OPTIONS,
   BACKDROP_OPTIONS,
   FRAMING_OPTIONS,
   buildPrompt,
@@ -16,7 +17,7 @@ import {
 } from '@/lib/prompt'
 import { cn } from '@/lib/utils'
 
-export function ChoiceGroup<T extends string>({
+function ChoiceGroup<T extends string>({
   label,
   options,
   value,
@@ -168,10 +169,21 @@ export function Darkroom({
         </button>
       </div>
 
+      {/* Always shown: the shape matters for every take, unlike the extras below. */}
+      <div className="mt-1.5">
+        <ChoiceGroup
+          label="Aspect ratio"
+          options={ASPECT_OPTIONS}
+          value={settings.aspect}
+          onChange={(aspect) => onChange({ aspect })}
+          disabled={disabled}
+        />
+      </div>
+
       <div
         id={panelId}
         hidden={!open}
-        className="mt-1 grid gap-x-5 gap-y-1.5 sm:grid-cols-2"
+        className="mt-2 grid gap-x-5 gap-y-1.5 sm:grid-cols-2"
       >
         <ChoiceGroup
           label="Framing"

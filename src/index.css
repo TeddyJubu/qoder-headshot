@@ -380,18 +380,25 @@
     animation: none;
   }
 }
-/* Desktop: the portrait takes the largest box of the picture's own shape that
-   fits above the controls, so a finished take is shown whole, never cropped.
-   Unlayered, so it beats the w-full utility on the frame. */
+/* The card has the picture's shape on phones. On desktop it fills all the
+   height the controls leave, and the picture sits centred inside at its own
+   shape, so a finished take is shown whole, never cropped. */
+.frame-card {
+  aspect-ratio: var(--ratio);
+}
 @media (width >= 64rem) {
   .frame-box {
     display: grid;
     flex: 1;
     min-height: 240px;
-    place-items: start center;
+  }
+  .frame-card {
+    aspect-ratio: auto;
     container-type: size;
   }
-  .frame-fit {
+  .frame-picture {
+    margin: auto;
     width: min(100cqw, 100cqh * var(--ratio));
+    height: min(100cqh, 100cqw / var(--ratio));
   }
 }
